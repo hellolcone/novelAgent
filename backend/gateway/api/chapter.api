@@ -1,0 +1,84 @@
+// ============================================================================
+// 模块三：章节内容管理（底层转发至 agent.rpc :8082）
+// ============================================================================
+
+syntax = "v1"
+
+import "common.api"
+
+type (
+	// Chapter 章节完整信息
+	Chapter {
+		Id        int64  `json:"id"`         // 章节唯一 ID
+		NovelId   int64  `json:"novel_id"`   // 所属小说 ID
+		Seq       int32  `json:"seq"`        // 章节序号（用于目录排序，如第 1 章、第 2 章）
+		Title     string `json:"title"`      // 章节标题
+		Outline   string `json:"outline"`    // 章节细纲/情节要点
+		Content   string `json:"content"`    // 章节正文内容
+		Summary   string `json:"summary"`    // 章节摘要（可由 AI 自动提炼，用于后续章节上下文记忆）
+		WordCount int32  `json:"word_count"` // 正文字数统计（由后端保存时计算）
+		UpdatedAt int64  `json:"updated_at"` // 最近更新时间（Unix 秒级时间戳）
+	}
+
+	// CreateChapterReq 创建章节请求体
+	CreateChapterReq {
+		NovelId int64  `path:"novel_id" validate:"required"`               // 路径参数：所属小说 ID
+		Seq     int32  `json:"seq"`                                        // 章节序号（必填）
+		Title   string `json:"title" validate:"trim,required,max=200"`     // 章节标题（必填）
+		Outline string `json:"outline,optional" validate:"trim,max=10000"` // 章节细纲（可选）
+		Content string `json:"content,optional" validate:"max=100000"`     // 初始正文内容（可选，不 Trim 以保留首行缩进与排版）
+	}
+
+	// UpdateChapterReq 更新章节请求体
+	UpdateChapterReq {
+		Id          int64  `path:"id" validate:"required"`                     // 路径参数：章节 ID
+		Title       string `json:"title" validate:"trim,required,max=200"`     // 章节标题（必填）
+		Outline     string `json:"outline,optional" validate:"trim,max=10000"` // 章节细纲（可选）
+		Content     string `json:"content,optional" validate:"max=100000"`     // 章节正文（可选，不 Trim 以保留首行缩进与排版）
+		SaveSummary bool   `json:"save_summary,optional"`                      // 保存时是否异步生成并同步章节摘要（消耗对话模型 Token）
+		SaveChunks  bool   `json:"save_chunks,optional"`                       // 保存时是否异步执行正文分块记忆同步
+	}
+
+	// ChapterIdReq 章节路径 ID 参数（用于详情查询与删除）
+	ChapterIdReq {
+		Id int64 `path:"id" validate:"required"` // 路径参数：章节 ID
+	}
+
+	// ListChaptersReq 获取某部小说章节目录的请求参数
+	ListChaptersReq {
+		NovelId int64 `path:"novel_id" validate:"required"` // 路径参数：所属小说 ID
+	}
+
+	// ListChaptersResp 章节目录响应体
+	ListChaptersResp {
+		Chapters []Chapter `json:"chapters"` // 按 seq 升序排列的章节列表
+	}
+)
+
+// 章节管理接口分组（需登录，校验所属小说权限）
+@server (
+	group:      chapter
+	prefix:     /api
+	middleware: AuthMiddleware
+)
+service gateway {
+	// POST /api/novels/:novel_id/chapters — 在指定小说下新建章节
+	@handler CreateChapter
+	post /novels/:novel_id/chapters (CreateChapterReq) returns (Chapter)
+
+	// GET /api/novels/:novel_id/chapters — 获取指定小说的全部章节目录
+	@handler ListChapters
+	get /novels/:novel_id/chapters (ListChaptersReq) returns (ListChaptersResp)
+
+	// GET /api/chapters/:id — 获取单章完整内容（含细纲、正文、摘要）
+	@handler GetChapter
+	get /chapters/:id (ChapterIdReq) returns (Chapter)
+
+	// PUT /api/chapters/:id — 保存/更新章节标题、细纲与正文
+	@handler UpdateChapter
+	put /chapters/:id (UpdateChapterReq) returns (Chapter)
+
+	// DELETE /api/chapters/:id — 删除指定章节
+	@handler DeleteChapter
+	delete /chapters/:id (ChapterIdReq) returns (EmptyResp)
+}

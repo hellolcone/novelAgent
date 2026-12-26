@@ -1,0 +1,20 @@
+# macOS / Editor
+.DS_Store
+.idea/
+.vscode/
+
+# Backend runtime configs (commit *.example.yaml templates only)
+backend/*/etc/*.yaml
+!backend/*/etc/*.example.yaml
+
+# Backend build artifacts & logs
+backend/bin/
+backend/logs/
+
+# Frontend dependencies & build outputs
+web/node_modules/
+web/dist/
+*.local
+
+# Local planning / internal docs
+docs/

@@ -1,0 +1,121 @@
+// ============================================================================
+// 模块六：创作管道节点与常用写作管道方案（底层转发至 agent.rpc :8082）
+// ============================================================================
+
+syntax = "v1"
+
+type (
+	// PipelineNode 创作管道节点配置（包含展示元信息、系统提示词与指定模型）
+	PipelineNode {
+		Id           int64  `json:"id"`            // 节点记录 ID
+		Key          string `json:"key"`           // 节点唯一标识（如 "world"、"planner"、"writer"）
+		Name         string `json:"name"`          // 节点展示名称
+		EnName       string `json:"en_name"`       // 节点英文副标题（如 "Planner"）
+		ShortDesc    string `json:"short_desc"`    // 节点职责简介
+		SystemPrompt string `json:"system_prompt"` // 系统提示词（System Prompt）
+		Model        string `json:"model"`         // 指定使用的 LLM 模型名（为空则使用全局默认模型）
+		Builtin      bool   `json:"builtin"`       // 是否为系统内置节点（内置节点不可删除，可个人覆写）
+		SortOrder    int32  `json:"sort_order"`    // 横向展示顺序
+	}
+
+	// ListPipelineNodesResp 管道节点列表响应体
+	ListPipelineNodesResp {
+		Nodes []PipelineNode `json:"nodes"` // 当前可用的全部内置与自定义节点
+	}
+
+	// UpsertPipelineNodeReq 新增或覆写创作管道节点请求体（按 key 存在则更新、不存在则新增）
+	UpsertPipelineNodeReq {
+		Key          string `json:"key" validate:"trim,required,max=64,nodekey"`      // 节点唯一标识（必填）
+		Name         string `json:"name" validate:"trim,required,max=100"`            // 节点展示名称（必填）
+		EnName       string `json:"en_name,optional" validate:"trim,max=64"`          // 英文副标题（可选）
+		ShortDesc    string `json:"short_desc,optional" validate:"trim,max=255"`      // 职责简介（可选）
+		SystemPrompt string `json:"system_prompt" validate:"trim,required,max=8000"`  // 系统提示词（必填）
+		Model        string `json:"model,optional" validate:"trim,max=100"`           // 指定模型名（可选，留空走默认配置）
+		SortOrder    int32  `json:"sort_order,optional"`                              // 展示顺序（可选）
+	}
+
+	// DeletePipelineNodeReq 删除用户自定义节点请求参数
+	DeletePipelineNodeReq {
+		Key string `path:"key" validate:"trim,required,max=64,nodekey"` // 路径参数：节点唯一标识
+	}
+
+	// PipelinePreset 常用写作管道方案
+	PipelinePreset {
+		Id          int64    `json:"id"`          // 方案记录 ID
+		PresetKey   string   `json:"preset_key"`  // 内置方案唯一键（自定义方案为空串）
+		Name        string   `json:"name"`        // 方案名称
+		Description string   `json:"description"` // 适用场景说明
+		Mode        string   `json:"mode"`        // 编排模式：pipeline | supervisor
+		NodeKeys    []string `json:"node_keys"`   // 有序执行节点 key 列表
+		Builtin     bool     `json:"builtin"`     // 是否为系统内置方案
+		IsDefault   bool     `json:"is_default"`  // 是否为当前用户默认协作管道
+		SortOrder   int32    `json:"sort_order"`  // 展示顺序
+	}
+
+	// ListPipelinePresetsResp 管道方案列表响应体
+	ListPipelinePresetsResp {
+		Presets []PipelinePreset `json:"presets"` // 当前可用的全部内置与自定义管道方案
+	}
+
+	// CreatePipelinePresetReq 新建自定义写作管道方案请求体
+	CreatePipelinePresetReq {
+		Name        string   `json:"name" validate:"trim,required,max=64"`                             // 方案名称（必填）
+		Description string   `json:"description,optional" validate:"trim,max=255"`                     // 适用场景说明（可选）
+		Mode        string   `json:"mode,default=pipeline" validate:"trim,oneof=pipeline|supervisor"`  // 编排模式：pipeline | supervisor
+		NodeKeys    []string `json:"node_keys" validate:"trim,required,max=5,item_max=64,item_nodekey"` // 有序执行节点 key 列表（必填，1~5 个）
+	}
+
+	// UpdatePipelinePresetReq 更新管道方案请求体（支持编辑自定义方案或覆写内置方案）
+	UpdatePipelinePresetReq {
+		Id          int64    `path:"id" validate:"required"`                                           // 路径参数：方案 ID
+		Name        string   `json:"name" validate:"trim,required,max=64"`                             // 方案名称（必填）
+		Description string   `json:"description,optional" validate:"trim,max=255"`                     // 适用场景说明（可选）
+		Mode        string   `json:"mode,default=pipeline" validate:"trim,oneof=pipeline|supervisor"`  // 编排模式：pipeline | supervisor
+		NodeKeys    []string `json:"node_keys" validate:"trim,required,max=5,item_max=64,item_nodekey"` // 有序执行节点 key 列表（必填，1~5 个）
+	}
+
+	// PipelinePresetIdReq 管道方案路径 ID 请求参数
+	PipelinePresetIdReq {
+		Id int64 `path:"id" validate:"required"` // 路径参数：方案 ID
+	}
+)
+
+// 创作管道节点与方案管理接口分组（需登录）
+@server (
+	group:      pipeline
+	prefix:     /api
+	middleware: AuthMiddleware
+)
+service gateway {
+	// GET /api/pipelines/nodes — 获取当前可用的全部创作管道节点（内置 + 自定义）
+	@handler ListPipelineNodes
+	get /pipelines/nodes returns (ListPipelineNodesResp)
+
+	// POST /api/pipelines/nodes — 新增自定义节点或覆写指定 key 的节点 Prompt 与模型配置
+	@handler UpsertPipelineNode
+	post /pipelines/nodes (UpsertPipelineNodeReq) returns (PipelineNode)
+
+	// DELETE /api/pipelines/nodes/:key — 删除当前用户的自定义节点（内置节点不可删除）
+	@handler DeletePipelineNode
+	delete /pipelines/nodes/:key (DeletePipelineNodeReq) returns (EmptyResp)
+
+	// GET /api/pipelines/presets — 获取当前可用的全部常用写作管道方案（内置 + 自定义）
+	@handler ListPipelinePresets
+	get /pipelines/presets returns (ListPipelinePresetsResp)
+
+	// POST /api/pipelines/presets — 新建自定义写作管道方案
+	@handler CreatePipelinePreset
+	post /pipelines/presets (CreatePipelinePresetReq) returns (PipelinePreset)
+
+	// PUT /api/pipelines/presets/:id — 更新自定义方案或覆写指定内置方案
+	@handler UpdatePipelinePreset
+	put /pipelines/presets/:id (UpdatePipelinePresetReq) returns (PipelinePreset)
+
+	// DELETE /api/pipelines/presets/:id — 删除当前用户的自定义管道方案（内置方案不可删除）
+	@handler DeletePipelinePreset
+	delete /pipelines/presets/:id (PipelinePresetIdReq) returns (EmptyResp)
+
+	// PUT /api/pipelines/presets/:id/default — 将指定方案设为当前用户默认写作管道
+	@handler SetDefaultPipelinePreset
+	put /pipelines/presets/:id/default (PipelinePresetIdReq) returns (PipelinePreset)
+}

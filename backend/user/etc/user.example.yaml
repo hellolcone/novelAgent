@@ -1,0 +1,37 @@
+# user.rpc 用户服务配置示例（复制为 user.yaml 后填写真实数据库与 Redis 配置；生产部署请将 Mode 改为 pro）
+Name: user.rpc
+ListenOn: 127.0.0.1:8081
+Mode: dev # 生产环境请改为 pro
+Timeout: 10000 # 服务端默认 RPC 超时 10s（扛登录/注册 bcrypt 并发排队，避免被 go-zero 默认 2s 截断）
+
+Postgres:
+  # 生产环境跨机房或云数据库连接请将 sslmode=disable 改为 sslmode=require（或 verify-full）
+  DSN: postgres://postgres:<YOUR_DB_PASSWORD>@127.0.0.1:5432/novel_agent?sslmode=disable&search_path=user_svc
+  MaxOpenConns: 20           # 可选，最大打开连接数（默认 20）
+  MaxIdleConns: 5            # 可选，最大空闲连接数（默认 5）
+  ConnMaxLifetimeMinutes: 30 # 可选，连接最大存活分钟数（默认 30）
+
+Cache:
+  Host: 127.0.0.1:6379
+  Type: node
+  Pass: ""                   # 生产环境请配置 Redis 密码（若使用 ACL 格式为 "username:password" 或结合云端配置）
+  Tls: false                 # 对接云厂商 TLS 加密 Redis 时设为 true
+
+Token:
+  IdleExpireSeconds: 21600   # 6h 空闲滑动超时（有操作自动顺延）
+  MaxExpireSeconds: 2592000  # 30d 绝对最长有效期
+
+# 微服务内部 gRPC 调用 HMAC 签名共享密钥（需与 gateway.yaml / agent.yaml 一致）
+InternalToken: "<CHANGE_TO_A_STRONG_SHARED_SECRET>"
+
+Log:
+  ServiceName: user
+  Mode: file
+  Path: logs/user
+  Level: info
+  Rotation: size         # 按单文件体积轮转（仍受 KeepDays 控制）
+  MaxSize: 100           # 单文件满 100MB 切分
+  MaxBackups: 10         # 每类日志最多保留 10 个归档
+  KeepDays: 7
+  Compress: true         # 历史归档自动 gzip 压缩
+  MaxContentLength: 2048 # 单条日志内容上限 2KB 兜底截断

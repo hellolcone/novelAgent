@@ -1,0 +1,9 @@
+bin/
+logs/
+
+# 含数据库密码、加密密钥与内部签名密钥的本地运行配置（禁止提交）
+*/etc/*.yaml
+!*/etc/*.example.yaml
+*.yml
+.env
+.env.*

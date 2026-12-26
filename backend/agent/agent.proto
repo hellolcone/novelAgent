@@ -1,0 +1,272 @@
+syntax = "proto3";
+
+package agent;
+option go_package = "./pb";
+
+// ---------- Novel ----------
+message Novel {
+  int64 id = 1;
+  int64 user_id = 2;
+  string title = 3;
+  string genre = 4;
+  string synopsis = 5;
+  string world_setting = 6;
+  string style_guide = 7;
+  int64 created_at = 8;
+  int64 updated_at = 9;
+  string embedding_model = 10;
+  int32 embedding_dim = 11;
+}
+message CreateNovelReq { int64 user_id = 1; string title = 2; string genre = 3; string synopsis = 4; string world_setting = 5; string style_guide = 6; }
+message UpdateNovelReq { int64 user_id = 1; int64 id = 2; string title = 3; string genre = 4; string synopsis = 5; string world_setting = 6; string style_guide = 7; }
+message NovelIdReq { int64 user_id = 1; int64 id = 2; }
+message NovelResp { Novel novel = 1; }
+message ListNovelsReq { int64 user_id = 1; int32 page = 2; int32 page_size = 3; }
+message ListNovelsResp { repeated Novel novels = 1; int64 total = 2; }
+message EmptyResp {}
+
+// ---------- Chapter ----------
+message Chapter {
+  int64 id = 1;
+  int64 novel_id = 2;
+  int32 seq = 3;
+  string title = 4;
+  string outline = 5;
+  string content = 6;
+  string summary = 7;
+  int32 word_count = 8;
+  int64 updated_at = 9;
+}
+message CreateChapterReq { int64 user_id = 1; int64 novel_id = 2; int32 seq = 3; string title = 4; string outline = 5; string content = 6; }
+message UpdateChapterReq {
+  int64 user_id = 1;
+  int64 id = 2;
+  string title = 3;
+  string outline = 4;
+  string content = 5;
+  bool save_summary = 6;
+  bool save_chunks = 7;
+}
+message ChapterIdReq { int64 user_id = 1; int64 id = 2; }
+message ChapterResp { Chapter chapter = 1; }
+message ListChaptersReq { int64 user_id = 1; int64 novel_id = 2; }
+message ListChaptersResp { repeated Chapter chapters = 1; }
+
+// ---------- Character ----------
+message Character {
+  int64 id = 1;
+  int64 novel_id = 2;
+  string name = 3;
+  string profile = 4;      // personality / background
+  string speaking_style = 5;
+  string state_json = 6;   // dynamic state maintained by memory
+}
+message CreateCharacterReq { int64 user_id = 1; int64 novel_id = 2; string name = 3; string profile = 4; string speaking_style = 5; }
+message UpdateCharacterReq { int64 user_id = 1; int64 id = 2; string name = 3; string profile = 4; string speaking_style = 5; }
+message CharacterIdReq { int64 user_id = 1; int64 id = 2; }
+message CharacterResp { Character character = 1; }
+message ListCharactersReq { int64 user_id = 1; int64 novel_id = 2; }
+message ListCharactersResp { repeated Character characters = 1; }
+
+// ---------- Pipeline Nodes & Presets ----------
+message PipelineNode {
+  int64 id = 1;
+  string key = 2;          // world / planner / character / writer / critic / editor / custom
+  string name = 3;
+  string en_name = 4;
+  string short_desc = 5;
+  string system_prompt = 6;
+  string model = 7;        // empty = default model
+  bool builtin = 8;
+  int32 sort_order = 9;
+}
+message ListPipelineNodesReq { int64 user_id = 1; }
+message ListPipelineNodesResp { repeated PipelineNode nodes = 1; }
+message UpsertPipelineNodeReq { int64 user_id = 1; PipelineNode node = 2; }
+message UpsertPipelineNodeResp { PipelineNode node = 1; }
+message DeletePipelineNodeReq { int64 user_id = 1; string key = 2; }
+
+message PipelinePreset {
+  int64 id = 1;
+  string preset_key = 2;
+  string name = 3;
+  string description = 4;
+  string mode = 5;                 // pipeline | supervisor
+  repeated string node_keys = 6;
+  bool builtin = 7;
+  bool is_default = 8;
+  int32 sort_order = 9;
+}
+message ListPipelinePresetsReq { int64 user_id = 1; }
+message ListPipelinePresetsResp { repeated PipelinePreset presets = 1; }
+message CreatePipelinePresetReq {
+  int64 user_id = 1;
+  string name = 2;
+  string description = 3;
+  string mode = 4;
+  repeated string node_keys = 5;
+}
+message UpdatePipelinePresetReq {
+  int64 user_id = 1;
+  int64 id = 2;
+  string name = 3;
+  string description = 4;
+  string mode = 5;
+  repeated string node_keys = 6;
+}
+message PipelinePresetIdReq { int64 user_id = 1; int64 id = 2; }
+message PipelinePresetResp { PipelinePreset preset = 1; }
+
+message RunAgentReq {
+  int64 user_id = 1;
+  int64 novel_id = 2;
+  int64 chapter_id = 3;
+  string mode = 4;                 // pipeline | supervisor
+  repeated string role_keys = 5;   // empty = default pipeline
+  string instruction = 6;
+  int64 session_id = 7;            // 0 = new session
+}
+// Streamed event; type: run_start | step_start | delta | step_end | run_end | error
+message RunAgentEvent {
+  string type = 1;
+  int64 run_id = 2;
+  string role = 3;
+  int32 step = 4;
+  string delta = 5;
+  string message = 6;
+}
+
+// ---------- Memory ----------
+message MemoryItem {
+  int64 id = 1;
+  string kind = 2;     // summary | event | setting
+  string content = 3;
+  float score = 4;
+  int64 chapter_id = 5;
+}
+message SearchMemoryReq { int64 user_id = 1; int64 novel_id = 2; string query = 3; int32 top_k = 4; }
+message SearchMemoryResp {
+  repeated MemoryItem items = 1;
+  bool embedding_mismatch = 2;
+  string novel_embedding_model = 3;
+  int32 novel_embedding_dim = 4;
+  string current_embedding_model = 5;
+  int32 current_embedding_dim = 6;
+}
+message RebuildNovelMemoryResp {
+  int32 queued_chapters = 1;
+  string embedding_model = 2;
+  int32 embedding_dim = 3;
+}
+
+message Entity {
+  int64 id = 1;
+  int64 novel_id = 2;
+  string type = 3;       // character_state | relation | foreshadow | timeline
+  string name = 4;
+  string data_json = 5;
+}
+message ListEntitiesReq { int64 user_id = 1; int64 novel_id = 2; string type = 3; }
+message ListEntitiesResp { repeated Entity entities = 1; }
+message UpdateEntityReq { int64 user_id = 1; Entity entity = 2; }
+message UpdateEntityResp { Entity entity = 1; }
+
+// ---------- LLM Config ----------
+message LLMConfig {
+  string preset = 1;
+  string base_url = 2;
+  bool has_api_key = 3;
+  string api_key_masked = 4;
+  string chat_model = 5;
+  string embedding_model = 6;
+  int32 embedding_dimension = 7;
+  float temperature = 8;
+  float top_p = 9;
+  int32 max_tokens = 10;
+  int64 updated_at = 11;
+}
+message GetLLMConfigReq { int64 user_id = 1; }
+message UpsertLLMConfigReq {
+  int64 user_id = 1;
+  string preset = 2;
+  string base_url = 3;
+  string api_key = 4;        // empty = keep existing key
+  bool clear_api_key = 5;    // true = explicitly clear stored key
+  string chat_model = 6;
+  string embedding_model = 7;
+  int32 embedding_dimension = 8;
+  optional float temperature = 9; // 未传（nil）时默认 0.8，支持显式传 0
+  float top_p = 10;
+  int32 max_tokens = 11;
+}
+message LLMConfigResp { LLMConfig config = 1; }
+message TestLLMConfigReq {
+  int64 user_id = 1;
+  string base_url = 2;       // optional override; if empty, use saved config
+  string api_key = 3;        // optional override; if empty, use saved key
+  string chat_model = 4;     // optional override; if empty, use saved model
+}
+message TestLLMConfigResp {
+  bool ok = 1;
+  string message = 2;
+  int64 latency_ms = 3;
+}
+
+// ---------- Novel Setting AI Assist ----------
+message AssistNovelSettingReq {
+  int64 user_id = 1;
+  string field = 2;          // synopsis | world_setting | style_guide | character_profile | character_speaking_style
+  string title = 3;
+  string genre = 4;
+  string synopsis = 5;
+  string world_setting = 6;
+  string style_guide = 7;
+  string character_name = 8;
+  string character_tier = 9;
+  string character_profile = 10;
+  string character_speaking_style = 11;
+}
+message AssistNovelSettingResp {
+  string content = 1;
+}
+
+service Agent {
+  rpc CreateNovel(CreateNovelReq) returns (NovelResp);
+  rpc UpdateNovel(UpdateNovelReq) returns (NovelResp);
+  rpc GetNovel(NovelIdReq) returns (NovelResp);
+  rpc ListNovels(ListNovelsReq) returns (ListNovelsResp);
+  rpc DeleteNovel(NovelIdReq) returns (EmptyResp);
+
+  rpc CreateChapter(CreateChapterReq) returns (ChapterResp);
+  rpc UpdateChapter(UpdateChapterReq) returns (ChapterResp);
+  rpc GetChapter(ChapterIdReq) returns (ChapterResp);
+  rpc ListChapters(ListChaptersReq) returns (ListChaptersResp);
+  rpc DeleteChapter(ChapterIdReq) returns (EmptyResp);
+
+  rpc CreateCharacter(CreateCharacterReq) returns (CharacterResp);
+  rpc UpdateCharacter(UpdateCharacterReq) returns (CharacterResp);
+  rpc ListCharacters(ListCharactersReq) returns (ListCharactersResp);
+  rpc DeleteCharacter(CharacterIdReq) returns (EmptyResp);
+
+  rpc ListPipelineNodes(ListPipelineNodesReq) returns (ListPipelineNodesResp);
+  rpc UpsertPipelineNode(UpsertPipelineNodeReq) returns (UpsertPipelineNodeResp);
+  rpc DeletePipelineNode(DeletePipelineNodeReq) returns (EmptyResp);
+
+  rpc ListPipelinePresets(ListPipelinePresetsReq) returns (ListPipelinePresetsResp);
+  rpc CreatePipelinePreset(CreatePipelinePresetReq) returns (PipelinePresetResp);
+  rpc UpdatePipelinePreset(UpdatePipelinePresetReq) returns (PipelinePresetResp);
+  rpc DeletePipelinePreset(PipelinePresetIdReq) returns (EmptyResp);
+  rpc SetDefaultPipelinePreset(PipelinePresetIdReq) returns (PipelinePresetResp);
+
+  rpc RunAgent(RunAgentReq) returns (stream RunAgentEvent);
+
+  rpc SearchMemory(SearchMemoryReq) returns (SearchMemoryResp);
+  rpc RebuildNovelMemory(NovelIdReq) returns (RebuildNovelMemoryResp);
+  rpc ListEntities(ListEntitiesReq) returns (ListEntitiesResp);
+  rpc UpdateEntity(UpdateEntityReq) returns (UpdateEntityResp);
+
+  rpc GetLLMConfig(GetLLMConfigReq) returns (LLMConfigResp);
+  rpc UpsertLLMConfig(UpsertLLMConfigReq) returns (LLMConfigResp);
+  rpc TestLLMConfig(TestLLMConfigReq) returns (TestLLMConfigResp);
+  rpc AssistNovelSetting(AssistNovelSettingReq) returns (AssistNovelSettingResp);
+}

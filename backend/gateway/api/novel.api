@@ -1,0 +1,87 @@
+// ============================================================================
+// 模块二：小说作品管理（底层转发至 agent.rpc :8082）
+// ============================================================================
+
+syntax = "v1"
+
+import "common.api"
+
+type (
+	// Novel 小说作品完整信息
+	Novel {
+		Id             int64  `json:"id"`              // 小说唯一 ID
+		Title          string `json:"title"`           // 书名
+		Genre          string `json:"genre"`           // 题材/分类（如玄幻、科幻、悬疑等）
+		Synopsis       string `json:"synopsis"`        // 作品简介/核心梗概
+		WorldSetting   string `json:"world_setting"`   // 世界观设定（供 AI 创作时作为全局背景参考）
+		StyleGuide     string `json:"style_guide"`     // 文风指南（如叙事视角、语言风格、节奏偏好）
+		EmbeddingModel string `json:"embedding_model"` // 本书当前绑定的向量模型名（空串表示未启用向量）
+		EmbeddingDim   int32  `json:"embedding_dim"`   // 本书当前绑定的向量维度（0 表示未启用向量）
+		CreatedAt      int64  `json:"created_at"`      // 创建时间（Unix 秒级时间戳）
+		UpdatedAt      int64  `json:"updated_at"`      // 最近更新时间（Unix 秒级时间戳）
+	}
+
+	// NovelBody 创建小说请求体
+	NovelBody {
+		Title        string `json:"title" validate:"trim,required,max=200"`    // 书名（必填）
+		Genre        string `json:"genre,optional" validate:"trim,max=64"`     // 题材/分类（可选）
+		Synopsis     string `json:"synopsis,optional" validate:"trim"`         // 作品简介（可选）
+		WorldSetting string `json:"world_setting,optional" validate:"trim"`    // 世界观设定（可选）
+		StyleGuide   string `json:"style_guide,optional" validate:"trim"`      // 文风指南（可选）
+	}
+
+	// UpdateNovelReq 更新小说请求体（路径参数 id + JSON 覆盖字段）
+	UpdateNovelReq {
+		Id           int64  `path:"id" validate:"required"`                    // 路径参数：小说 ID（必填）
+		Title        string `json:"title" validate:"trim,required,max=200"`    // 书名（必填）
+		Genre        string `json:"genre,optional" validate:"trim,max=64"`     // 题材/分类（可选）
+		Synopsis     string `json:"synopsis,optional" validate:"trim"`         // 作品简介（可选）
+		WorldSetting string `json:"world_setting,optional" validate:"trim"`    // 世界观设定（可选）
+		StyleGuide   string `json:"style_guide,optional" validate:"trim"`      // 文风指南（可选）
+	}
+
+	// NovelIdReq 小说路径 ID 参数（用于详情查询与删除）
+	NovelIdReq {
+		Id int64 `path:"id" validate:"required"` // 路径参数：小说 ID
+	}
+
+	// ListNovelsReq 小说列表分页查询参数（Query String）
+	ListNovelsReq {
+		Page     int32 `form:"page,default=1" validate:"min=1"`             // 页码，从 1 开始，默认 1
+		PageSize int32 `form:"page_size,default=20" validate:"min=1,max=100"` // 每页条数，默认 20
+	}
+
+	// ListNovelsResp 小说分页列表响应体
+	ListNovelsResp {
+		Novels []Novel `json:"novels"` // 当前页小说列表
+		Total  int64   `json:"total"`  // 当前用户的小说总数
+	}
+)
+
+// 小说管理接口分组（均需登录，且后端校验小说归属权）
+@server (
+	group:      novel
+	prefix:     /api/novels
+	middleware: AuthMiddleware
+)
+service gateway {
+	// POST /api/novels/ — 新建一部小说
+	@handler CreateNovel
+	post / (NovelBody) returns (Novel)
+
+	// GET /api/novels/?page=1&page_size=20 — 分页获取当前用户的书架小说列表
+	@handler ListNovels
+	get / (ListNovelsReq) returns (ListNovelsResp)
+
+	// GET /api/novels/:id — 获取单部小说详情（含世界观与文风配置）
+	@handler GetNovel
+	get /:id (NovelIdReq) returns (Novel)
+
+	// PUT /api/novels/:id — 更新小说元数据、世界观或文风指南
+	@handler UpdateNovel
+	put /:id (UpdateNovelReq) returns (Novel)
+
+	// DELETE /api/novels/:id — 删除小说（及其关联的章节、人物、记忆数据）
+	@handler DeleteNovel
+	delete /:id (NovelIdReq) returns (EmptyResp)
+}

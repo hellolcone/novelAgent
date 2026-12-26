@@ -1,0 +1,74 @@
+// ============================================================================
+// 模块四：人物设定管理（底层转发至 agent.rpc :8082）
+// ============================================================================
+
+syntax = "v1"
+
+import "common.api"
+
+type (
+	// Character 小说人物卡完整信息
+	Character {
+		Id            int64  `json:"id"`             // 人物唯一 ID
+		NovelId       int64  `json:"novel_id"`       // 所属小说 ID
+		Name          string `json:"name"`           // 人物姓名/称呼
+		Profile       string `json:"profile"`        // 人物小传（外貌、性格、背景、动机等设定）
+		SpeakingStyle string `json:"speaking_style"` // 说话风格与口癖（供 AI 撰写对话时保持人设一致）
+		StateJson     string `json:"state_json"`     // 动态状态 JSON（如当前位置、修为、伤势、好感度等，可随剧情演变）
+	}
+
+	// CreateCharacterReq 创建人物卡请求体
+	CreateCharacterReq {
+		NovelId       int64  `path:"novel_id" validate:"required"`            // 路径参数：所属小说 ID
+		Name          string `json:"name" validate:"trim,required,max=100"`   // 人物姓名（必填）
+		Profile       string `json:"profile,optional" validate:"trim"`        // 人物小传（可选）
+		SpeakingStyle string `json:"speaking_style,optional" validate:"trim"` // 说话风格（可选）
+	}
+
+	// UpdateCharacterReq 更新人物卡请求体
+	UpdateCharacterReq {
+		Id            int64  `path:"id" validate:"required"`                  // 路径参数：人物 ID
+		Name          string `json:"name" validate:"trim,required,max=100"`   // 人物姓名（必填）
+		Profile       string `json:"profile,optional" validate:"trim"`        // 人物小传（可选）
+		SpeakingStyle string `json:"speaking_style,optional" validate:"trim"` // 说话风格（可选）
+	}
+
+	// CharacterIdReq 人物路径 ID 参数（用于删除）
+	CharacterIdReq {
+		Id int64 `path:"id" validate:"required"` // 路径参数：人物 ID
+	}
+
+	// ListCharactersReq 获取某部小说人物列表的请求参数
+	ListCharactersReq {
+		NovelId int64 `path:"novel_id" validate:"required"` // 路径参数：所属小说 ID
+	}
+
+	// ListCharactersResp 人物列表响应体
+	ListCharactersResp {
+		Characters []Character `json:"characters"` // 该小说下的所有人物卡
+	}
+)
+
+// 人物设定接口分组（需登录，校验所属小说权限）
+@server (
+	group:      character
+	prefix:     /api
+	middleware: AuthMiddleware
+)
+service gateway {
+	// POST /api/novels/:novel_id/characters — 为指定小说创建新人物卡
+	@handler CreateCharacter
+	post /novels/:novel_id/characters (CreateCharacterReq) returns (Character)
+
+	// GET /api/novels/:novel_id/characters — 获取指定小说的全部人物卡列表
+	@handler ListCharacters
+	get /novels/:novel_id/characters (ListCharactersReq) returns (ListCharactersResp)
+
+	// PUT /api/characters/:id — 更新人物卡设定
+	@handler UpdateCharacter
+	put /characters/:id (UpdateCharacterReq) returns (Character)
+
+	// DELETE /api/characters/:id — 删除人物卡
+	@handler DeleteCharacter
+	delete /characters/:id (CharacterIdReq) returns (EmptyResp)
+}

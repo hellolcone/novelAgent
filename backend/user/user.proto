@@ -1,0 +1,98 @@
+syntax = "proto3";
+
+package user;
+option go_package = "./pb";
+
+// 单点会话令牌（支持空闲滑动续期 + 绝对最长有效期）
+message SessionToken {
+  string token = 1;          // 会话令牌明文
+  int64 idle_expires_at = 2; // 空闲过期时间戳（Unix 秒，活跃时自动续期）
+  int64 max_expires_at = 3;  // 绝对最长过期时间戳（Unix 秒，到期强制重登）
+}
+
+// 用户公开资料（不含密码等敏感字段）
+message UserInfo {
+  int64 id = 1;         // 用户 ID
+  string email = 2;     // 登录邮箱
+  string username = 3;  // 用户昵称
+  int64 created_at = 4; // 注册时间戳（Unix 秒）
+}
+
+// 邮箱注册请求
+message RegisterReq {
+  string email = 1;        // 注册邮箱（必填）
+  string password = 2;     // 登录密码（必填）
+  string username = 3;     // 用户昵称（可选，留空取邮箱前缀）
+  string captcha_id = 4;   // 图形验证码 ID（必填）
+  string captcha_code = 5; // 图形验证码答案（必填）
+}
+
+// 邮箱注册响应
+message RegisterResp {
+  UserInfo user = 1;        // 新建用户信息
+  SessionToken session = 2; // 自动签发的初始会话
+}
+
+// 邮箱登录请求
+message LoginReq {
+  string email = 1;        // 登录邮箱（必填）
+  string password = 2;     // 登录密码（必填）
+  string device = 3;       // 登录设备标识（可选）
+  string captcha_id = 4;   // 图形验证码 ID（触发风控时必填）
+  string captcha_code = 5; // 图形验证码答案（触发风控时必填）
+}
+
+// 邮箱登录响应
+message LoginResp {
+  UserInfo user = 1;        // 用户信息
+  SessionToken session = 2; // 新签发的单点会话（自动踢掉旧设备）
+}
+
+// 获取图形算术验证码请求
+message GetCaptchaReq {}
+
+// 获取图形算术验证码响应
+message GetCaptchaResp {
+  string captcha_id = 1;   // 一次性验证码 ID
+  string image_base64 = 2; // PNG Data URI 图片
+  int64 expires_in = 3;    // 有效期（秒）
+}
+
+// 退出登录请求
+message LogoutReq {
+  string token = 1; // 待吊销的会话令牌
+}
+
+// 退出登录响应
+message LogoutResp {}
+
+// 校验会话令牌请求（供 Gateway AuthMiddleware 调用）
+message ValidateTokenReq {
+  string token = 1; // 会话令牌
+}
+
+// 校验会话令牌响应
+message ValidateTokenResp {
+  int64 user_id = 1;        // 对应的用户 ID
+  int64 max_expires_at = 2; // 绝对过期时间戳（Unix 秒）
+}
+
+// 查询用户信息请求
+message GetUserReq {
+  int64 user_id = 1; // 用户 ID
+}
+
+// 查询用户信息响应
+message GetUserResp {
+  UserInfo user = 1; // 用户资料
+}
+
+// 用户与认证 RPC 服务
+service User {
+  rpc GetCaptcha(GetCaptchaReq) returns (GetCaptchaResp);          // 获取图形算术验证码
+  rpc Register(RegisterReq) returns (RegisterResp);                // 邮箱注册并签发会话
+  rpc Login(LoginReq) returns (LoginResp);                         // 邮箱登录（单点互踢）
+  rpc Logout(LogoutReq) returns (LogoutResp);                      // 退出登录并吊销会话
+  rpc ValidateToken(ValidateTokenReq) returns (ValidateTokenResp); // 校验会话令牌有效性
+  rpc GetUser(GetUserReq) returns (GetUserResp);                   // 按 ID 获取用户资料
+}

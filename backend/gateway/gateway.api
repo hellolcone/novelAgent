@@ -1,0 +1,32 @@
+// ============================================================================
+// novelAgent HTTP 网关接口契约总入口（go-zero API DSL）
+//
+// 说明：
+//   1. 本文件通过 import 汇总各业务模块契约，由 goctl 读取并生成
+//      gateway/internal/{types,handler,logic} 代码（执行 make gen-api）。
+//   2. 鉴权约定：
+//      - 带有 middleware: AuthMiddleware 的分组需在请求头携带：
+//        Authorization: Bearer <access_token>
+//      - 未挂载 AuthMiddleware 的分组为公开接口（注册、登录、刷新 Token）。
+//   3. 响应约定：
+//      - 除流式 SSE 接口（RunAgent）外，所有接口均经由 common/response 统一包装。
+//   4. 另有健康检查接口 GET /healthz 直接注册在 gateway.go 中，不在此文件声明。
+// ============================================================================
+syntax = "v1"
+
+info (
+	title:   "novelAgent gateway"
+	desc:    "AI novel agent HTTP gateway"
+	version: "v1"
+)
+
+import (
+	"api/common.api"
+	"api/user.api"
+	"api/novel.api"
+	"api/chapter.api"
+	"api/character.api"
+	"api/agent.api"
+	"api/pipeline.api"
+)
+

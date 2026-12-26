@@ -1,0 +1,68 @@
+# gateway HTTP 网关配置示例（复制为 gateway.yaml 后按需修改；生产部署请将 Mode 改为 pro）
+Name: gateway
+Host: 0.0.0.0
+Port: 8888
+Mode: dev # 生产环境请改为 pro（将自动强制开启 Cookie Secure 并强校验 AuthCache.RedisAddr）
+Timeout: 18000 # 普通接口默认路由超时 18s（略大于下方 RPC 客户端 15s 与服务端 10s，确保超时走统一 JSON 504 而非裸 503）
+SSEDrainSeconds: 0 # 单机默认 0（停机立刻优雅提示 SSE 退出，<1s 完成重启）；多机滚动/双端口蓝绿可设为 180 让老 SSE 自然跑完
+
+UserRpc:
+  Endpoints:
+    - 127.0.0.1:8081
+  NonBlock: true
+  Timeout: 15000 # 避免登录/注册 bcrypt 并发时触发 go-zero 默认 2s 超时
+
+AgentRpc:
+  Endpoints:
+    - 127.0.0.1:8082
+  NonBlock: true
+  Timeout: 15000 # 仅作用于普通 Unary RPC（15s > 服务端 10s）；慢接口由 CallTimeout 单独放宽，流式 RunAgent 由 Handler 内 15m 上下文控制
+
+# 微服务内部 gRPC 调用 HMAC 签名共享密钥（需与 user.yaml / agent.yaml 一致）
+InternalToken: "<CHANGE_TO_A_STRONG_SHARED_SECRET>"
+
+# Gateway L1 会话缓存与 Redis Pub/Sub 实时踢人/登出失效订阅（需与 user.yaml 指向同一 Redis）
+AuthCache:
+  RedisAddr: 127.0.0.1:6379
+  RedisUser: ""            # 可选，Redis 6+ ACL 用户名（云托管 Redis 常用）
+  RedisPass: ""            # 可选，Redis 认证密码
+  RedisDB: 0               # 默认 0
+  RedisTLS: false          # 对接云厂商 TLS 加密 Redis 时设为 true
+  LocalTTLSeconds: 30
+  MaxEntries: 50000
+  CookieSecure: false      # Mode: pro 下即使此处为 false 也会强制启用 Secure Cookie
+
+# 公开接口（无需登录鉴权）统一按 IP + 路由固定窗口限流；Redis 异常时直接拒绝（Fail-Closed，HTTP 503）
+PublicRateLimit:
+  DefaultLimit: 30         # 未来新增公开接口的默认阈值：单 IP 每 60s 最多 30 次
+  DefaultWindowSeconds: 60
+  Routes:                  # 可选：按 "METHOD /path" 覆写特定公开接口的限流阈值
+    "GET /api/auth/captcha":
+      Limit: 30
+      WindowSeconds: 60
+    "POST /api/auth/login":
+      Limit: 15
+      WindowSeconds: 60
+    "POST /api/auth/register":
+      Limit: 20
+      WindowSeconds: 900
+    "POST /api/auth/logout":
+      Limit: 30
+      WindowSeconds: 60
+
+# 可信反向代理网段（如前置 Nginx / SLB 内网 IP）；留空表示直连，完全忽略客户端伪造的 X-Forwarded-For / X-Forwarded-Proto
+# TrustedProxies:
+#   - 127.0.0.1/32
+#   - 10.0.0.0/8
+
+Log:
+  ServiceName: gateway
+  Mode: file
+  Path: logs/gateway
+  Level: info
+  Rotation: size         # 按单文件体积轮转（仍受 KeepDays 控制）
+  MaxSize: 100           # 单文件满 100MB 切分
+  MaxBackups: 10         # 每类日志最多保留 10 个归档
+  KeepDays: 7
+  Compress: true         # 历史归档自动 gzip 压缩
+  MaxContentLength: 2048 # 单条日志内容上限 2KB 兜底截断

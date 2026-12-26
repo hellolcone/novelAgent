@@ -1,0 +1,25 @@
+// ============================================================================
+// 通用数据类型（跨模块复用）
+// ============================================================================
+
+syntax = "v1"
+
+type (
+	// SessionToken 单点会话令牌结构（空闲滑动超时 6h + 绝对最长有效期 30d）
+	SessionToken {
+		Token         string `json:"token"`           // 会话令牌（Web 端由 HttpOnly Cookie 自动携带，非浏览器端可放 Authorization: Bearer）
+		IdleExpiresAt int64  `json:"idle_expires_at"` // 初始空闲过期时间（Unix 秒级时间戳，活跃时由后端自动滑动续期）
+		MaxExpiresAt  int64  `json:"max_expires_at"`  // 绝对最长过期时间（Unix 秒级时间戳，到达后强制重新登录）
+	}
+
+	// UserInfo 对外暴露的用户基础资料（不含密码等敏感字段）
+	UserInfo {
+		Id        int64  `json:"id"`         // 用户唯一 ID
+		Email     string `json:"email"`      // 登录邮箱（全局唯一）
+		Username  string `json:"username"`   // 用户昵称
+		CreatedAt int64  `json:"created_at"` // 注册时间（Unix 秒级时间戳）
+	}
+
+	// EmptyResp 空响应体（用于删除、登出等无需返回业务数据的接口）
+	EmptyResp  {}
+)

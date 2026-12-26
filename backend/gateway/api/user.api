@@ -1,0 +1,76 @@
+// ============================================================================
+// 模块一：用户与身份认证（底层转发至 user.rpc :8081）
+// ============================================================================
+
+syntax = "v1"
+
+import "common.api"
+
+type (
+	// CaptchaResp 图形算术验证码响应体
+	CaptchaResp {
+		CaptchaId   string `json:"captcha_id"`   // 一次性验证码 ID
+		ImageBase64 string `json:"image_base64"` // PNG Data URI（data:image/png;base64,...）
+		ExpiresIn   int64  `json:"expires_in"`   // 有效时长（秒）
+	}
+
+	// RegisterReq 用户注册请求体
+	RegisterReq {
+		Email       string `json:"email" validate:"trim,required,max=255"`   // 注册邮箱（必填，不可重复）
+		Password    string `json:"password" validate:"required"`             // 登录密码（必填，不 Trim，后端以 bcrypt 哈希存储）
+		Username    string `json:"username,optional" validate:"trim,max=64"` // 用户昵称（可选，不传则由后端按邮箱前缀默认生成）
+		CaptchaId   string `json:"captcha_id" validate:"trim,required"`      // 图形验证码 ID（必填）
+		CaptchaCode string `json:"captcha_code" validate:"trim,required"`    // 图形验证码计算结果（必填）
+	}
+
+	// AuthResp 注册或登录成功后的统一响应体（同时通过 Set-Cookie 写入 HttpOnly 会话 Cookie）
+	AuthResp {
+		User    UserInfo     `json:"user"`    // 当前用户信息
+		Session SessionToken `json:"session"` // 新签发的单点会话令牌
+	}
+
+	// LoginReq 用户登录请求体
+	LoginReq {
+		Email       string `json:"email" validate:"trim,required,max=255"`     // 登录邮箱（必填）
+		Password    string `json:"password" validate:"required"`               // 登录密码（必填，不 Trim）
+		Device      string `json:"device,optional" validate:"trim,max=64"`     // 客户端设备标识（可选，用于会话审计）
+		CaptchaId   string `json:"captcha_id,optional" validate:"trim"`        // 图形验证码 ID（按需触发时必填）
+		CaptchaCode string `json:"captcha_code,optional" validate:"trim"`      // 图形验证码计算结果（按需触发时必填）
+	}
+)
+
+// 用户公开接口分组（无需登录鉴权，挂载统一公开接口 IP 限流中间件）
+@server (
+	group:      user
+	prefix:     /api/auth
+	middleware: PublicRateLimitMiddleware
+)
+service gateway {
+	// GET /api/auth/captcha — 获取一次性图形算术验证码（PNG Data URI）
+	@handler Captcha
+	get /captcha returns (CaptchaResp)
+
+	// POST /api/auth/register — 邮箱注册新账号，成功后自动签发单点会话并写入 HttpOnly Cookie
+	@handler Register
+	post /register (RegisterReq) returns (AuthResp)
+
+	// POST /api/auth/login — 邮箱密码登录，校验通过后签发单点会话（自动踢掉旧设备）并写入 HttpOnly Cookie
+	@handler Login
+	post /login (LoginReq) returns (AuthResp)
+
+	// POST /api/auth/logout — 退出登录（幂等吊销当前会话、广播 L1 失效并清除 HttpOnly Cookie）
+	@handler Logout
+	post /logout returns (EmptyResp)
+}
+
+// 用户受保护接口分组（需登录鉴权，挂载 AuthMiddleware）
+@server (
+	group:      user
+	prefix:     /api
+	middleware: AuthMiddleware
+)
+service gateway {
+	// GET /api/user/me — 获取当前已登录用户的个人资料
+	@handler Me
+	get /user/me returns (UserInfo)
+}

@@ -1,0 +1,573 @@
+:root {
+  /* Warm Golden-Cream Literary Palette (matches Novel Agent prototype) */
+  --na-bg-canvas-light: #faf1dc;
+  --na-bg-canvas-dark: #15120e;
+
+  --na-bg-elevated-light: #fffdf7;
+  --na-bg-elevated-dark: #1f1a14;
+
+  --na-bg-subtle-light: #f8efd9;
+  --na-bg-subtle-dark: #2a231b;
+
+  --na-bg-editor-light: #fffef9;
+  --na-bg-editor-dark: #1a1611;
+
+  --na-text-primary-light: #2f2314;
+  --na-text-primary-dark: #f2e8d5;
+
+  --na-text-secondary-light: #6b563a;
+  --na-text-secondary-dark: #c4b293;
+
+  --na-text-muted-light: #786342;
+  --na-text-muted-dark: #a69375;
+
+  --na-border-light: #eadbb9;
+  --na-border-dark: #3a3023;
+
+  --na-brand-light: #a6731a;
+  --na-brand-dark: #ebb842;
+
+  --na-brand-soft-light: #faecc6;
+  --na-brand-soft-dark: #382c18;
+
+  --na-scrollbar-thumb-light: #d6c29a;
+  --na-scrollbar-thumb-dark: #4f4230;
+  --na-scrollbar-track-light: transparent;
+  --na-scrollbar-track-dark: transparent;
+
+  /* Prototype special warm gradients & shadows */
+  --na-page-bg: radial-gradient(circle at 85% 20%, #f6dfaa 0%, #fbf2dc 45%, #fef9ec 100%);
+  --na-card-shadow: 0 8px 20px rgba(166, 124, 52, 0.08);
+  --na-panel-shadow: 0 6px 20px rgba(140, 102, 42, 0.06);
+  --na-gold-btn: linear-gradient(135deg, #f7d974 0%, #ebb842 100%);
+  --na-gold-btn-hover: linear-gradient(135deg, #f9e18b 0%, #e5ac2e 100%);
+
+  /* Default light theme tokens */
+  color-scheme: light;
+  --na-bg-canvas: var(--na-bg-canvas-light);
+  --na-bg-elevated: var(--na-bg-elevated-light);
+  --na-bg-subtle: var(--na-bg-subtle-light);
+  --na-bg-editor: var(--na-bg-editor-light);
+  --na-text-primary: var(--na-text-primary-light);
+  --na-text-secondary: var(--na-text-secondary-light);
+  --na-text-muted: var(--na-text-muted-light);
+  --na-border: var(--na-border-light);
+  --na-brand: var(--na-brand-light);
+  --na-brand-soft: var(--na-brand-soft-light);
+  --na-scrollbar-thumb: var(--na-scrollbar-thumb-light);
+  --na-scrollbar-track: var(--na-scrollbar-track-light);
+
+  /* Element Plus warm gold theme overrides */
+  --el-color-primary: var(--na-brand);
+  --el-color-primary-light-3: #c79840;
+  --el-color-primary-light-5: #dcba72;
+  --el-color-primary-light-7: #edd6a1;
+  --el-color-primary-light-8: #f4e2b8;
+  --el-color-primary-light-9: var(--na-brand-soft);
+  --el-color-primary-dark-2: #8a5c12;
+  --el-bg-color: var(--na-bg-elevated);
+  --el-bg-color-page: var(--na-bg-canvas);
+  --el-bg-color-overlay: var(--na-bg-elevated);
+  --el-fill-color: #f3e8ce;
+  --el-fill-color-light: var(--na-bg-subtle);
+  --el-fill-color-lighter: #fbf5e6;
+  --el-fill-color-extra-light: #fdfaf0;
+  --el-fill-color-dark: #ebdec0;
+  --el-fill-color-darker: #e2d2ae;
+  --el-fill-color-blank: var(--na-bg-elevated);
+  --el-border-color: var(--na-border);
+  --el-border-color-light: #efe3c7;
+  --el-border-color-lighter: #f5ecd6;
+  --el-border-color-extra-light: #faf4e5;
+  --el-text-color-primary: var(--na-text-primary);
+  --el-text-color-regular: var(--na-text-secondary);
+  --el-text-color-secondary: var(--na-text-muted);
+  --el-text-color-placeholder: var(--na-text-muted);
+  --el-text-color-disabled: #b4a282;
+  --el-mask-color: rgba(250, 241, 220, 0.8);
+  --na-message-shadow: 0 8px 24px rgba(47, 35, 20, 0.1);
+
+  accent-color: var(--na-brand);
+  scrollbar-color: var(--na-scrollbar-thumb) var(--na-scrollbar-track);
+}
+
+/* Dark theme tokens & Element Plus warm gold overrides */
+html.dark {
+  color-scheme: dark;
+  --na-bg-canvas: var(--na-bg-canvas-dark);
+  --na-bg-elevated: var(--na-bg-elevated-dark);
+  --na-bg-subtle: var(--na-bg-subtle-dark);
+  --na-bg-editor: var(--na-bg-editor-dark);
+  --na-text-primary: var(--na-text-primary-dark);
+  --na-text-secondary: var(--na-text-secondary-dark);
+  --na-text-muted: var(--na-text-muted-dark);
+  --na-border: var(--na-border-dark);
+  --na-brand: var(--na-brand-dark);
+  --na-brand-soft: var(--na-brand-soft-dark);
+  --na-scrollbar-thumb: var(--na-scrollbar-thumb-dark);
+  --na-scrollbar-track: var(--na-scrollbar-track-dark);
+  --na-page-bg: radial-gradient(circle at 85% 20%, #2b2215 0%, #18140f 55%, #120f0b 100%);
+  --na-card-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  --na-panel-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --na-message-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+
+  --el-color-primary: var(--na-brand-dark);
+  --el-color-primary-light-3: #c49a4c;
+  --el-color-primary-light-5: #9e7b3c;
+  --el-color-primary-light-7: #6e5529;
+  --el-color-primary-light-8: #523f1e;
+  --el-color-primary-light-9: var(--na-brand-soft-dark);
+  --el-color-primary-dark-2: #f2ca6b;
+  --el-bg-color: var(--na-bg-elevated-dark);
+  --el-bg-color-page: var(--na-bg-canvas-dark);
+  --el-bg-color-overlay: #241e17;
+  --el-fill-color: #2f271e;
+  --el-fill-color-light: var(--na-bg-subtle-dark);
+  --el-fill-color-lighter: #251f18;
+  --el-fill-color-extra-light: #221c15;
+  --el-fill-color-dark: #382f24;
+  --el-fill-color-darker: #42372a;
+  --el-fill-color-blank: var(--na-bg-elevated-dark);
+  --el-border-color: var(--na-border-dark);
+  --el-border-color-light: #332a1f;
+  --el-border-color-lighter: #2c241b;
+  --el-border-color-extra-light: #261f17;
+  --el-text-color-primary: var(--na-text-primary-dark);
+  --el-text-color-regular: var(--na-text-secondary-dark);
+  --el-text-color-secondary: var(--na-text-muted-dark);
+  --el-text-color-placeholder: #8a795f;
+  --el-text-color-disabled: #6b5e4a;
+  --el-mask-color: rgba(18, 15, 11, 0.78);
+}
+
+/* Eye-care deeper parchment theme */
+html[data-reading-theme='sepia'] {
+  color-scheme: light;
+  --na-bg-canvas: #f0e6ce;
+  --na-bg-elevated: #f8f0dc;
+  --na-bg-subtle: #e9dec2;
+  --na-bg-editor: #f6ecd5;
+  --na-text-primary: #3b2e1e;
+  --na-text-secondary: #5e4b35;
+  --na-text-muted: #6f5b3f;
+  --na-border: #d9c9a5;
+  --na-brand: #9a5e25;
+  --na-brand-soft: #ecddb8;
+  --na-scrollbar-thumb: #c4b08b;
+  --na-page-bg: radial-gradient(circle at 85% 20%, #ebd9b0 0%, #f1e5ca 55%, #f7eed9 100%);
+  --na-gold-link: #854f1d;
+
+  --el-color-primary: #9a5e25;
+  --el-color-primary-light-3: #b57b42;
+  --el-color-primary-light-5: #ca9a68;
+  --el-color-primary-light-7: #ddbc94;
+  --el-color-primary-light-8: #e6cdad;
+  --el-color-primary-light-9: var(--na-brand-soft);
+  --el-color-primary-dark-2: #7a481a;
+  --el-bg-color: var(--na-bg-elevated);
+  --el-bg-color-page: var(--na-bg-canvas);
+  --el-bg-color-overlay: var(--na-bg-elevated);
+  --el-fill-color: #e4d7b8;
+  --el-fill-color-light: var(--na-bg-subtle);
+  --el-fill-color-lighter: #f1e6cc;
+  --el-fill-color-extra-light: #f5ebd5;
+  --el-fill-color-dark: #dbccaa;
+  --el-fill-color-darker: #d0bf98;
+  --el-fill-color-blank: var(--na-bg-elevated);
+  --el-border-color: var(--na-border);
+  --el-border-color-light: #e0d2b2;
+  --el-border-color-lighter: #e8dcc0;
+  --el-border-color-extra-light: #efe5ce;
+  --el-text-color-primary: var(--na-text-primary);
+  --el-text-color-regular: var(--na-text-secondary);
+  --el-text-color-secondary: var(--na-text-muted);
+  --el-text-color-placeholder: var(--na-text-muted);
+  --el-text-color-disabled: #a59273;
+  --el-mask-color: rgba(240, 230, 206, 0.8);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--na-page-bg);
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--na-text-primary);
+  font-family:
+    'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body,
+#app {
+  background: transparent;
+}
+
+::selection {
+  background-color: var(--na-brand-soft);
+  color: var(--na-brand);
+}
+
+.na-gold-btn {
+  background: var(--na-gold-btn);
+  color: #3a260c;
+  border: 1px solid #e2b444;
+  font-weight: 500;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.na-gold-btn:hover {
+  background: var(--na-gold-btn-hover);
+  box-shadow: 0 6px 16px rgba(214, 160, 44, 0.28);
+  transform: translateY(-1px);
+}
+
+.na-scroller {
+  scrollbar-width: thin;
+  scrollbar-color: var(--na-scrollbar-thumb) var(--na-scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .na-scroller {
+    scrollbar-width: auto;
+  }
+
+  .na-scroller::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .na-scroller::-webkit-scrollbar-thumb {
+    background: var(--na-scrollbar-thumb);
+    border-radius: 4px;
+  }
+
+  .na-scroller::-webkit-scrollbar-track {
+    background: var(--na-scrollbar-track);
+  }
+}
+
+/* =========================================================
+   Fluid responsive scaling (laptop -> 27" / 4K friendly)
+   All rem-based utilities (UnoCSS + Element Plus sizes below) scale with the viewport.
+   ========================================================= */
+html {
+  font-size: calc(clamp(15px, 0.3vw + 11px, 20px) * var(--na-ui-scale, 1));
+}
+
+body {
+  font-size: 1rem;
+}
+
+:root {
+  --na-container: 100%;
+
+  /* Scale Element Plus component sizing with the fluid root font size */
+  --el-component-size-small: 1.75rem;
+  --el-component-size: 2.25rem;
+  --el-component-size-large: 2.75rem;
+  --el-font-size-extra-small: 0.75rem;
+  --el-font-size-small: 0.8125rem;
+  --el-font-size-base: 0.9375rem;
+  --el-font-size-medium: 1rem;
+  --el-font-size-large: 1.125rem;
+  --el-border-radius-base: 0.625rem;
+  --el-border-radius-small: 0.5rem;
+  --el-border-radius-round: 1.5rem;
+}
+
+/* Soften Element Plus overlays, dialogs, and toast notifications */
+.el-dialog,
+.el-message-box {
+  border-radius: 1.125rem !important;
+  overflow: hidden;
+}
+
+.el-popover.el-popper,
+.el-select__popper.el-popper,
+.el-dropdown__popper.el-popper {
+  border-radius: 0.875rem !important;
+}
+
+.el-message {
+  border-radius: 0.875rem !important;
+  box-shadow: var(--na-message-shadow) !important;
+}
+
+.na-container {
+  width: 100%;
+  max-width: var(--na-container);
+  margin-inline: auto;
+}
+
+/* =========================================================
+   Unified adaptive gold button system
+   Every Element Plus button (primary / success / warning / info-plain) uses the same gold.
+   Destructive (danger) stays red on purpose.
+   ========================================================= */
+:root {
+  --na-gold-1: #f7d974;
+  --na-gold-2: #ebb842;
+  --na-gold-border: #e2b444;
+  --na-gold-text: #3a260c;
+  --na-gold-link: #8f6014;
+}
+
+html.dark {
+  --na-gold-link: #ebb842;
+}
+
+.el-button--success,
+.el-button--warning {
+  --el-color-success: var(--el-color-primary);
+  --el-color-success-light-3: var(--el-color-primary-light-3);
+  --el-color-success-light-5: var(--el-color-primary-light-5);
+  --el-color-success-light-7: var(--el-color-primary-light-7);
+  --el-color-success-light-8: var(--el-color-primary-light-8, var(--el-color-primary-light-7));
+  --el-color-success-light-9: var(--el-color-primary-light-9);
+  --el-color-success-dark-2: var(--el-color-primary-dark-2);
+  --el-color-warning: var(--el-color-primary);
+  --el-color-warning-light-3: var(--el-color-primary-light-3);
+  --el-color-warning-light-5: var(--el-color-primary-light-5);
+  --el-color-warning-light-7: var(--el-color-primary-light-7);
+  --el-color-warning-light-8: var(--el-color-primary-light-8, var(--el-color-primary-light-7));
+  --el-color-warning-light-9: var(--el-color-primary-light-9);
+  --el-color-warning-dark-2: var(--el-color-primary-dark-2);
+}
+
+/* Solid buttons */
+.el-button--primary:not(.is-plain):not(.is-text):not(.is-link):not(.is-disabled),
+.el-button--success:not(.is-plain):not(.is-text):not(.is-link):not(.is-disabled),
+.el-button--warning:not(.is-plain):not(.is-text):not(.is-link):not(.is-disabled) {
+  background: linear-gradient(135deg, var(--na-gold-1) 0%, var(--na-gold-2) 100%);
+  border-color: var(--na-gold-border);
+  color: var(--na-gold-text);
+  font-weight: 500;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.el-button--primary:not(.is-plain):not(.is-text):not(.is-link):not(.is-disabled):hover,
+.el-button--success:not(.is-plain):not(.is-text):not(.is-link):not(.is-disabled):hover,
+.el-button--warning:not(.is-plain):not(.is-text):not(.is-link):not(.is-disabled):hover {
+  background: var(--na-gold-btn-hover);
+  border-color: #e5ac2e;
+  color: var(--na-gold-text);
+  box-shadow: 0 6px 16px rgba(214, 160, 44, 0.28);
+  transform: translateY(-1px);
+}
+
+/* Plain buttons: soft gold tint, fill with gold on hover */
+.el-button--primary.is-plain,
+.el-button--success.is-plain,
+.el-button--warning.is-plain {
+  background: var(--na-brand-soft);
+  border-color: var(--na-gold-border);
+  color: var(--na-gold-link);
+  font-weight: 500;
+}
+
+.el-button--primary.is-plain:hover,
+.el-button--success.is-plain:hover,
+.el-button--warning.is-plain:hover {
+  background: linear-gradient(135deg, var(--na-gold-1) 0%, var(--na-gold-2) 100%);
+  border-color: var(--na-gold-border);
+  color: var(--na-gold-text);
+}
+
+/* Text / link buttons share the same gold */
+.el-button--primary.is-text,
+.el-button--primary.is-link,
+.el-button--success.is-text,
+.el-button--success.is-link,
+.el-button--warning.is-text,
+.el-button--warning.is-link {
+  --el-button-text-color: var(--na-gold-link);
+  --el-button-hover-link-text-color: var(--na-brand);
+  color: var(--na-gold-link);
+  font-weight: 500;
+}
+
+.el-tag--primary,
+.el-tag.el-tag--primary {
+  --el-tag-text-color: var(--na-gold-link);
+  --el-tag-bg-color: var(--na-brand-soft);
+  --el-tag-border-color: var(--na-border);
+}
+
+.el-button--primary.is-text:not(.is-disabled):hover,
+.el-button--success.is-text:not(.is-disabled):hover,
+.el-button--warning.is-text:not(.is-disabled):hover {
+  background: var(--na-brand-soft);
+  color: var(--na-gold-link);
+}
+
+/* Default (neutral) buttons: warm border, gold hover */
+.el-button:not([class*='el-button--']):hover,
+.el-button--default:hover {
+  color: var(--na-gold-link);
+  border-color: var(--na-gold-border);
+  background: var(--na-brand-soft);
+}
+
+/* Pagination / radio / slider accents follow the same gold */
+.el-radio-button__original-radio:checked + .el-radio-button__inner {
+  background: linear-gradient(135deg, var(--na-gold-1) 0%, var(--na-gold-2) 100%);
+  border-color: var(--na-gold-border);
+  color: var(--na-gold-text);
+  box-shadow: -1px 0 0 0 var(--na-gold-border);
+}
+
+.el-pagination.is-background .el-pager li.is-active {
+  background: linear-gradient(135deg, var(--na-gold-1) 0%, var(--na-gold-2) 100%);
+  color: var(--na-gold-text);
+}
+
+/* Header nav tabs: fluid font size (native <button> does not inherit font-size by default) */
+.na-nav {
+  font-size: clamp(1rem, 0.25vw + 0.82rem, 1.25rem);
+  font-weight: 400;
+}
+
+.na-nav button {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+/* Only the active tab is bold */
+.na-nav button.font-semibold {
+  font-weight: 600;
+}
+
+/* Studio panel tabs: fluid size too */
+.na-tab {
+  font-size: clamp(0.8125rem, 0.15vw + 0.74rem, 1rem);
+  font-weight: 400;
+}
+
+.na-tab.font-semibold {
+  font-weight: 600;
+}
+
+/* Disabled primary/gold buttons stay warm muted gold instead of Element Plus default blue */
+.el-button--primary.is-disabled,
+.el-button--primary.is-disabled:hover,
+.el-button--success.is-disabled,
+.el-button--warning.is-disabled {
+  background: var(--na-brand-soft);
+  border-color: var(--na-border);
+  color: var(--na-text-muted);
+  opacity: 0.72;
+}
+
+/* =========================================================
+   Unified Input / Search & Filter Pill Design System
+   Ensures consistent height, radius, focus ring, and alignment across all views.
+   ========================================================= */
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  transition:
+    box-shadow 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+/* Keep el-select height synced with fluid --el-component-size so side-by-side inputs align */
+.el-select__wrapper {
+  min-height: var(--el-component-size);
+  border-radius: var(--el-border-radius-base);
+}
+
+.el-select--small .el-select__wrapper {
+  min-height: var(--el-component-size-small);
+}
+
+.el-select--large .el-select__wrapper {
+  min-height: var(--el-component-size-large);
+}
+
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus,
+.el-select__wrapper.is-focused {
+  box-shadow:
+    0 0 0 1px var(--na-brand) inset,
+    0 0 0 3px color-mix(in srgb, var(--na-brand) 14%, transparent) !important;
+}
+
+/* Standard filter pill (main pages: PipelineHub, etc.) */
+.na-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: 2rem;
+  padding: 0 0.75rem;
+  border-radius: 9999px;
+  border: 1px solid var(--na-border);
+  background: var(--na-bg-elevated);
+  color: var(--na-text-secondary);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.na-filter-pill:hover {
+  border-color: var(--na-brand);
+  color: var(--na-gold-link);
+  background: var(--na-bg-subtle);
+}
+
+.na-filter-pill:focus-visible {
+  outline: 2px solid var(--na-brand);
+  outline-offset: 2px;
+}
+
+.na-filter-pill.is-active {
+  border-color: var(--na-gold-border);
+  background: var(--na-brand-soft);
+  color: var(--na-gold-link);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(166, 124, 52, 0.12);
+}
+
+/* Compact filter pill (narrow Studio sidebars: EntityBoard, CharacterPanel) */
+.na-filter-pill--sm {
+  height: 1.625rem;
+  padding: 0 0.5625rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+}
